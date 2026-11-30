@@ -10,6 +10,7 @@ if (dir.exists(target_wd) && normalizePath(getwd()) != normalizePath(target_wd))
 source("FDCM_helpers.R")
 
 respMatrix <- as.matrix(read.table("dark3.txt"))
+respMatrix <- respMatrix[sample(nrow(respMatrix), 1000), ]
 storage.mode(respMatrix) <- "integer"
 
 Ns <- 5
