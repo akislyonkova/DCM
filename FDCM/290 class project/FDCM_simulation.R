@@ -43,21 +43,21 @@ for (r in seq_len(nrow(design))) {
   cat(sprintf("[%s] dataset %d/%d  gen=%s tau=%s rep=%d\n",
               format(Sys.time(), "%H:%M:%S"), r, nrow(design),
               c("orig", "Q")[d$gen_quad + 1], d$tau_cond, d$rep))
-
+  
   dat <- simulate_fdcm(cfg$Np, cfg$Ni, cfg$Na, cfg$Ns, gen_quad = d$gen_quad,
                        l0_rng = cfg$l0_rng, lam_rng = cfg$lam_rng,
                        tau_rng = cfg$tau_rng[[d$tau_cond]], rho = cfg$rho,
                        seed = 1000 + r)
-
+  
   fits <- lapply(c(0, 1), function(q) fit_one(dat, q, seed = 5000 + r))
   loos <- lapply(fits, get_loo)
   dif  <- elpd_diff(loos[[1]], loos[[2]])      
-
+  
   rows <- lapply(1:2, function(j) {
     s <- summarize_fit(fits[[j]], dat, fit_quad = c(0, 1)[j])
     s$elpd_loo         <- loos[[j]]$estimates["elpd_loo", "Estimate"]
     s$max_pareto_k     <- max(loos[[j]]$diagnostics$pareto_k)
-    s$elpd_diff_Q_orig <- dif["diff"]          
+    s$elpd_diff_Q_orig <- dif["diff"]          # >0 favours FDCM-Q
     s$elpd_diff_se     <- dif["se"]
     cbind(d, s)
   })
@@ -82,6 +82,13 @@ print(agg(c("abs_cor_l0_tau", "abs_cor_lam_tau", "post_sd_tau",
 
 print(agg(c("bias_l0", "absbias_l0", "rmse_l0", "bias_lam", "absbias_lam", "rmse_lam",
             "bias_tau", "absbias_tau", "rmse_tau"), dat = res[res$matched, ]))
+
+
+print(agg(c("cover_l0", "cover_lam", "cover_tau",
+            "ciwidth_l0", "ciwidth_lam", "ciwidth_tau"), dat = res[res$matched, ]))
+
+
+print(agg(c("prob_rmse", "prob_mae", "prob_max")))
 
 
 print(agg(c("pccr", "accr")))
