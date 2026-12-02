@@ -1,6 +1,6 @@
 
-RES_FILE <- "sim_results/all_results.rds"      
-res <- readRDS(RES_FILE)
+   
+res <- all_results
 res$gen <- c("orig", "Q")[res$gen_quad + 1]
 res$fit <- c("orig", "Q")[res$fit_quad + 1]
 res$ds  <- paste(res$gen, res$tau_cond, res$rep, sep = "_")   
