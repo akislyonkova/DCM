@@ -5,16 +5,16 @@ rstan_options(auto_write = TRUE)
 setwd("/home/akislyonkova/DCM/fdcm_sim/290")   
 source("FDCM_helpers.R")
 
-PILOT <- TRUE     # TRUE: tiny pipeline test; FALSE: full run
+PILOT <- FALSE     # TRUE: tiny pipeline test; FALSE: full run
 
 
 cfg <- list(
-  Ni = 15, Na = 3, Ns = 5, rho = 0.5,
+  Ni = 27, Na = 3, Ns = 5, rho = 0.5,
   l0_rng  = c(-1, 0), lam_rng = c(0.8, 2),
   tau_rng = list(realistic = c(0.05, 0.35),
                  moderate  = c(0.35, 0.90),
                  large     = c(0.90, 2.00)),
-  Np_levels = c(500, 1000),
+  Np_levels = c(1000, 2000),
   chains = 2, iter = 2000, R = 20
 )
 priors <- list(                       
@@ -56,6 +56,15 @@ for (r in seq_len(nrow(design))) {
                        l0_rng = cfg$l0_rng, lam_rng = cfg$lam_rng,
                        tau_rng = cfg$tau_rng[[d$tau_cond]], rho = cfg$rho,
                        seed = 1000 + r)
+  
+  cnt     <- apply(dat$Y, 2, function(y) tabulate(y, nbins = dat$Ns))  
+  min_cnt <- apply(cnt, 2, min)
+  sparse  <- data.frame(
+    mean_min_cat_n = mean(min_cnt),            
+    prop_sparse10  = mean(min_cnt < 10),       
+    prop_cat1_lt5  = mean(cnt[1, ] < 5),       
+    prop_catK_lt5  = mean(cnt[dat$Ns, ] < 5)   
+  )
 
   fits <- lapply(names(priors), function(p) fit_one(dat, priors[[p]], seed = 5000 + r))
   names(fits) <- names(priors)
@@ -73,7 +82,7 @@ for (r in seq_len(nrow(design))) {
     dif <- elpd_diff(loos[["paper"]], loos[[p]])          
     s$elpd_diff_vs_paper <- unname(dif["diff"]); s$elpd_diff_se <- unname(dif["se"])
     s$max_pareto_k    <- max(loos[[p]]$diagnostics$pareto_k)
-    cbind(d, prior = p, s)
+    cbind(d, prior = p, s, sparse)
   })
   saveRDS(do.call(rbind, rows), f)
 }
