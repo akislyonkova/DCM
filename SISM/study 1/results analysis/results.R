@@ -231,3 +231,5 @@ head(averaged_fit_stats)
 hist(averaged_fit_stats$M2.reject)
 hist(averaged_fit_stats$SRMSR)
 hist(averaged_fit_stats$RMSEA2)
+
+summary(summary_df$mean_bias)

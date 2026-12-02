@@ -2,7 +2,7 @@ library(rstan)
 library(loo)
 rstan_options(auto_write = TRUE)
 
-setwd("/home/akislyonkova/DCM/fdcm")   # <- adjust
+setwd("/home/akislyonkova/DCM/fdcm_sim/290")   
 source("FDCM_helpers.R")
 
 
