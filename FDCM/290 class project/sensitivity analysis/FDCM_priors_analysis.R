@@ -1,6 +1,11 @@
+
 res <- all_results
 res$tau_cond <- as.character(res$tau_cond)
 res$tau_cond[res$tau_cond == "realistic"] <- "small"   # relabel "realistic" -> "small"
+
+RES_FILE <- "priors_results/all_results.rds"   
+res <- readRDS(RES_FILE)
+
 res$ds    <- paste(res$tau_cond, res$Np, res$rep, sep = "_")
 res$cell  <- paste0("tau=", res$tau_cond, ", N=", res$Np)
 res$prior <- factor(res$prior, levels = c("paper", "tau1", "tau05", "all1"))
@@ -34,34 +39,30 @@ paired_vs_ref <- function(df, v, ref = "paper") {
 
 
 res$fit_ok <- res$rhat_max < 1.05 & res$n_div == 0
-cat("Problematic fits:", sum(!res$fit_ok), "of", nrow(res), "\n")
+
 print(table(cell = res$cell, prior = res$prior, ok = res$fit_ok))
-cat("Min n_eff:", round(min(res$neff_min)), "  Pareto k > 0.7:", sum(res$max_pareto_k > 0.7), "\n")
+
 bad <- tapply(!res$fit_ok, res$ds, any)
 ok  <- res[!bad[res$ds], ]                        
-cat("Datasets dropped:", sum(bad), "of", length(bad), "\n")
 
-
-cat("\n== Does the paper's 'large tau' failure reproduce? (paper prior) ==\n")
 print(summ(ok[ok$prior == "paper", ],
            c("bias_tau", "rmse_tau", "cover_tau", "bias_l0", "bias_lam",
              "cover_l0", "cover_lam", "prob_rmse")))
 
 
-cat("\n== Tau recovery and prior influence by prior ==\n")
+
 print(summ(ok, c("bias_tau", "rmse_tau", "cover_tau", "tau_contraction", "tau_near0")))
 
-cat("\n== Everything else by prior ==\n")
+
 print(summ(ok, c("bias_lam", "rmse_lam", "cover_lam", "bias_l0", "cover_l0",
                  "prob_rmse", "pccr", "accr")))
 
-cat("\n== Paired differences vs. paper prior (same datasets), 95% CI ==\n")
-cat("rmse_tau/prob_rmse < 0 => better than paper prior; pccr/accr > 0 => better\n")
+
 print(do.call(rbind, lapply(c("rmse_tau", "bias_tau", "prob_rmse", "pccr", "accr"),
                             function(v) paired_vs_ref(ok, v))), row.names = FALSE)
 
 
-cat("\n== elpd difference vs. paper prior (|diff| < 2 SE => indistinguishable) ==\n")
+
 print(summ(ok[ok$prior != "paper", ], c("elpd_diff_vs_paper", "elpd_diff_se")))
 
 
@@ -82,6 +83,7 @@ save_plot <- function(name, draw, width = 10, height = 6) {
 
 
 ok$cellp <- interaction(ok$prior, ok$cell, sep = " | ", lex.order = TRUE)
+
 n_cells  <- nlevels(droplevels(ok$cellp)) / nlevels(ok$prior)
 cols     <- rep(c("grey90", "grey70", "grey50", "grey30"), each = n_cells)
 
@@ -101,4 +103,15 @@ save_plot("classification_accuracy", function() {
   boxplot(pccr ~ cellp, data = ok, las = 2, col = cols, cex.axis = 0.6, xlab = "",
           ylab = "Pattern classification accuracy", main = "Classification accuracy")
 })
+
+
+boxplot(bias_tau ~ cellp, data = ok, las = 2, col = rep(cols, 6), cex.axis = 0.6,
+        ylab = "Bias in tau (mean over items)", main = "Tau bias by prior and condition")
+abline(h = 0, lty = 2)
+boxplot(cover_tau ~ cellp, data = ok, las = 2, col = rep(cols, 6), cex.axis = 0.6,
+        ylab = "95% interval coverage for tau", main = "Tau coverage")
+abline(h = 0.95, lty = 2)
+boxplot(pccr ~ cellp, data = ok, las = 2, col = rep(cols, 6), cex.axis = 0.6,
+        ylab = "Pattern classification accuracy", main = "Classification accuracy")
+dev.off()
 
